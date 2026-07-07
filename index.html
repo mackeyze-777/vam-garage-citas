@@ -278,7 +278,12 @@
   function tplDiaAntes(c){
     var m='Hola, ¡buen día! 👋\n\n';
     m+='Solo quería confirmar la cita de tu vehículo para el día de mañana. 🚗✨\n\n';
-    m+='Si todo sigue en pie, quedo pendiente de tu confirmación. En caso de cualquier cambio, por favor avísame para reorganizar la agenda.';
+    m+='Si todo sigue en pie, quedo pendiente de tu confirmación. En caso de cualquier cambio, por favor avísame para reorganizar la agenda.\n\n';
+    m+='📋 *Para mañana, recuerda:*\n';
+    m+='🚫 No laves el carro antes — el lavado técnico es parte del proceso (y verlo al natural mejora el diagnóstico).\n';
+    m+='📦 Saca tus pertenencias y cosas de valor (electrónicos, herramienta, documentos) — solo se quedan circulación y póliza.\n';
+    m+='⛽ Con gasolina para moverlo dentro del taller es suficiente. ⏰ Te esperamos puntual.\n\n';
+    m+='¿Alguna condición especial del carro que debamos saber (alarma, falla, vidrio)? Cuéntamela de una vez 🙌';
     return wa(c,m);
   }
   // 2. Recordatorio el mismo día
