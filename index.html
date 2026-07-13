@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-VAM Garage · Citas</title>
+<title>VAM Garage · Citas</title>
 <link rel="icon" href="logo.png">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#050505">
@@ -65,6 +65,7 @@
   .mini.msg{background:rgba(37,211,102,.12);border-color:rgba(37,211,102,.35);color:var(--wa)}
   .mini.cx{background:rgba(255,90,95,.1);border-color:rgba(255,90,95,.3);color:var(--bad);flex:0 0 auto;min-width:0}
   .mini.ok{background:rgba(59,130,246,.14);border-color:rgba(59,130,246,.4);color:var(--blue)}
+  .mini.ed{flex:0 0 auto;min-width:0}
   .empty{color:var(--muted);text-align:center;padding:30px 10px;font-size:14px}
   .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));
     z-index:20;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:0;
@@ -199,6 +200,19 @@
   <div id="msg-list"></div>
 </div>
 
+<!-- Editar fecha/hora de una cita (requiere backend v3) -->
+<div class="scrim" id="scrimEd" onclick="closeEd()"></div>
+<div class="sheet" id="sheetEd">
+  <div class="grab"></div>
+  <h3>✏️ Editar fecha y hora</h3>
+  <p class="sub" id="ed-sub"></p>
+  <div class="two">
+    <div><label>Nueva fecha</label><input type="date" id="ed-fecha"></div>
+    <div><label>Nueva hora</label><input type="time" id="ed-hora"></div>
+  </div>
+  <button class="save" onclick="saveEd()">Guardar cambios</button>
+</div>
+
 <!-- Config -->
 <div class="scrim" id="scrimCfg" onclick="closeCfg()"></div>
 <div class="sheet" id="sheetCfg">
@@ -216,6 +230,7 @@
   var API = localStorage.getItem('vam_api_url') || '';
   var CIT = [];            // citas del render actual (indexadas por _i)
   var BACKEND_V2 = false;  // se activa SOLO si el backend devuelve 'row' (Code.gs v2)
+  var BACKEND_V3 = false;  // se activa SOLO si doGet devuelve v>=3 (Code.gs v3: sabe 'editar')
   function sig(c){return [c.fecha,c.hora,c.telefono,c.vehiculo,c.servicio].join('|');}
   function getHidden(){try{return JSON.parse(localStorage.getItem('vam_hidden')||'[]')}catch(e){return[]}}
   function addHidden(s){var h=getHidden();if(h.indexOf(s)<0)h.push(s);localStorage.setItem('vam_hidden',JSON.stringify(h));}
@@ -416,6 +431,37 @@
     if(BACKEND_V2 && c.row){ postAccion({action:'cancelar',row:c.row},'Cita cancelada'); }
     else { addHidden(sig(c)); toast('Cita cancelada'); load(); }  // backend v1: se oculta en este dispositivo
   }
+  /* ===== Editar fecha/hora (solo backend v3) ===== */
+  var ED_I=-1;
+  function p2(n){return (n<10?'0':'')+n;}
+  function dmyToISO(s){var m=String(s||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    return m ? m[3]+'-'+p2(+m[2])+'-'+p2(+m[1]) : '';}
+  function ampmTo24(s){var m=String(s||'').trim().toLowerCase().match(/(\d{1,2}):(\d{2})\s*(am|pm)?/);
+    if(!m)return '';var h=+m[1];if(m[3]==='pm'&&h<12)h+=12;if(m[3]==='am'&&h===12)h=0;
+    return p2(h)+':'+m[2];}
+  function editar(i){
+    var c=CIT[i]; if(!c||!c.row)return;
+    ED_I=i;
+    $('ed-sub').textContent=(c.vehiculo||'—')+(c.nombre?' · '+c.nombre:'')+' · ahora: '+(c.fecha||'')+(c.hora?' '+c.hora:'');
+    $('ed-fecha').value=dmyToISO(c.fecha);
+    $('ed-hora').value=ampmTo24(c.hora);
+    $('scrimEd').classList.add('on');$('sheetEd').classList.add('on');
+  }
+  function closeEd(){$('scrimEd').classList.remove('on');$('sheetEd').classList.remove('on')}
+  function saveEd(){
+    var c=CIT[ED_I]; if(!c||!c.row)return;
+    var f=$('ed-fecha').value, h=$('ed-hora').value;
+    if(!f||!h){toast('Pon fecha y hora');return;}
+    var fecha=toDMY(f), hora=toAmPm(h);
+    closeEd();
+    postAccion({action:'editar',row:c.row,fecha:fecha,hora:hora},'Cita actualizada ✓');
+    if(c.telefono){                       // avisar al cliente con los datos nuevos
+      var c2={}; for(var k in c) c2[k]=c[k];
+      c2.fecha=fecha; c2.hora=hora;
+      window.open(tplCompleta(c2),'_blank');
+    }
+  }
+
   function postAccion(payload,okMsg){
     fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
       body:JSON.stringify(payload)})
@@ -436,6 +482,7 @@
     if(!API){$('list').innerHTML='<div class="empty">Configura la URL del Apps Script con el botón ⚙️ arriba.</div>';return;}
     fetch(API).then(function(r){return r.json()}).then(function(res){
       if(!res.ok){$('list').innerHTML='<div class="empty">No se pudo leer la hoja.</div>';return;}
+      BACKEND_V3 = !!(res.v && res.v>=3);   // gate: sin v3 el botón ✏️ no existe
       render(res.citas||[]);
     }).catch(function(){$('list').innerHTML='<div class="empty">Sin conexión con el servidor.</div>'});
   }
@@ -482,6 +529,8 @@
     if(c.telefono)
       acts+='<button class="mini msg" onclick="openMsg('+c._i+')">💬 Mensajes</button>';
     acts+='<button class="mini ok" onclick="completar('+c._i+')">✓ Completada</button>';
+    if(BACKEND_V3 && c.row)
+      acts+='<button class="mini ed" onclick="editar('+c._i+')" title="Editar fecha/hora">✏️</button>';
     acts+='<button class="mini cx" onclick="cancelar('+c._i+')" title="Cancelar">✕</button>';
     return '<div class="card '+(c._bucket==='hoy'?'is-hoy':'')+'">'+
       '<div class="date"><b>'+dd+'</b><span>'+mm+'</span>'+(c.hora?'<i>'+esc(c.hora)+'</i>':'<i class="noh">s/h</i>')+'</div>'+
