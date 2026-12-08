@@ -34,6 +34,12 @@
   .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
   .stat b{display:block;font-size:22px}
   .stat span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  a.stat{color:inherit;text-decoration:none;border-color:rgba(232,23,138,.35)}
+  a.stat span::after{content:' →';color:var(--accent2)}
+  .wkbar{display:flex;gap:10px;margin:10px 0 6px}
+  .wkbar a{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:10px 12px;border-radius:12px;
+    font-weight:700;font-size:14px;text-decoration:none;border:1px solid var(--line);background:var(--panel2);color:var(--txt);text-align:center}
+  .wkbar a.wa{background:#1fa855;border-color:#1fa855;color:#fff}
   .sec{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px;
     margin:22px 4px 10px;display:flex;align-items:center;gap:8px}
   .sec .cnt{background:var(--panel2);border:1px solid var(--line);color:var(--txt);
@@ -113,8 +119,12 @@
 <main>
   <div class="stats">
     <div class="stat"><b id="s-hoy">0</b><span>Hoy</span></div>
-    <div class="stat"><b id="s-sem">0</b><span>Esta semana</span></div>
+    <a class="stat" href="https://mackeyze-777.github.io/semana/" title="Ver la semana completa"><b id="s-sem">0</b><span>Esta semana</span></a>
     <div class="stat"><b id="s-pend">0</b><span>Pendientes</span></div>
+  </div>
+  <div class="wkbar">
+    <a href="https://mackeyze-777.github.io/semana/">🗓️ Ver semana</a>
+    <a class="wa" href="https://mackeyze-777.github.io/semana/#wa">💬 Aviso al equipo</a>
   </div>
   <div id="list"><div class="empty">Cargando…</div></div>
   <p class="note">Google Sheets es la fuente de verdad.<br>Cada cita se guarda y se agenda en el calendario <b>VAM GARAGE</b>.</p>
