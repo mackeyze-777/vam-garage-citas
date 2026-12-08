@@ -91,6 +91,20 @@
     color:var(--txt);border-radius:11px;padding:13px;font-size:16px;font-family:inherit}
   textarea{min-height:64px;resize:vertical}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .svcbox{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:4px 12px 12px}
+  .svcbox label{margin-top:10px}
+  .svcbox select,.svcbox input{background:var(--panel)}
+  .svcprev{margin-top:10px;font-size:13px;font-weight:700;color:var(--accent2);line-height:1.35}
+  .svcprev.none{color:var(--muted);font-weight:500}
+  .card .who{font-size:14px;font-weight:700;color:var(--txt);margin-top:3px}
+  .card .vcol{color:var(--muted);font-weight:600}
+  .okbox{text-align:center;padding:6px 4px 4px}
+  .okbox .big{font-size:40px;line-height:1}
+  .okbox p{color:var(--muted);font-size:13.5px;margin:8px 0 16px;line-height:1.45}
+  .btnwa{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:13px;background:#1fa855;color:#fff;
+    font-weight:800;font-size:16px;text-decoration:none;border:0;margin-bottom:10px}
+  .btnsec{display:block;width:100%;min-height:46px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);color:var(--txt);font-weight:600;font-size:14px;font-family:inherit}
+  .warn{background:rgba(240,165,0,.1);border:1px solid rgba(240,165,0,.4);color:#f0a500;border-radius:12px;padding:10px 12px;font-size:12.5px;margin:10px 0;line-height:1.45}
   .save{width:100%;margin-top:22px;background:linear-gradient(135deg,var(--accent),var(--accent2));
     color:#fff;border:0;font-size:17px;font-weight:800;padding:16px;border-radius:13px;cursor:pointer}
   .save:disabled{opacity:.5}
@@ -136,7 +150,8 @@
 <div class="scrim" id="scrim" onclick="closeForm()"></div>
 <div class="sheet" id="sheet">
   <div class="grab"></div>
-  <h3>Nueva Cita</h3>
+  <h3 id="form-title">Nueva Cita</h3>
+  <div id="form-warn"></div>
   <form id="form" onsubmit="return submitForm(event)">
     <div class="two">
       <div><label>Fecha</label><input type="date" id="f-fecha" required></div>
@@ -150,24 +165,33 @@
       <div><label>Vehículo</label><input type="text" id="f-vehiculo" placeholder="Audi A3"></div>
       <div><label>Color</label><input type="text" id="f-color" placeholder="Azul"></div>
     </div>
-    <label>Servicio</label>
-    <select id="f-servicio" onchange="onServ()">
-      <option>Mini Interior Detail</option>
-      <option>Premium Interior Detailing</option>
-      <option>Pulido a 1 paso + Encerado</option>
-      <option>Pulido 2 pasos (corrección de pintura)</option>
-      <option>Interior + Pulido</option>
-      <option>Pulido + Cerámico</option>
-      <option>Corrección de pintura + Cerámico</option>
-      <option>Otro</option>
-    </select>
-    <input type="text" id="f-servicio-otro" placeholder="Escribe el servicio" style="display:none;margin-top:10px">
-    <select id="f-ceramico-anios" style="display:none;margin-top:10px">
-      <option value="1">Cerámico de 1 año</option>
-      <option value="2">Cerámico de 2 años</option>
-      <option value="3" selected>Cerámico de 3 años</option>
-      <option value="5">Cerámico de 5 años</option>
-    </select>
+    <label>Servicios (elige uno o combínalos)</label>
+    <div class="svcbox">
+      <label for="f-int">🧽 Interior</label>
+      <select id="f-int" onchange="onServ()">
+        <option value="">— Sin interior —</option>
+        <option>Mini Interior Detail</option>
+        <option>Premium Interior Detailing</option>
+      </select>
+      <label for="f-pul">✨ Pulido</label>
+      <select id="f-pul" onchange="onServ()">
+        <option value="">— Sin pulido —</option>
+        <option>Pulido 3 en 1</option>
+        <option>Pulido a 1 paso + Encerado</option>
+        <option>Pulido 2 pasos (corrección de pintura)</option>
+      </select>
+      <label for="f-cer">💎 Cerámico</label>
+      <select id="f-cer" onchange="onServ()">
+        <option value="">— Sin cerámico —</option>
+        <option value="1">Cerámico 1 año</option>
+        <option value="2">Cerámico 2 años</option>
+        <option value="3">Cerámico 3 años</option>
+        <option value="5">Cerámico 5 años</option>
+      </select>
+      <label for="f-servicio-otro">➕ Otro servicio o extra (opcional)</label>
+      <input type="text" id="f-servicio-otro" placeholder="Ej. Lavado de motor, faros…" oninput="onServ()">
+      <div class="svcprev none" id="f-svc-prev">Elige al menos un servicio</div>
+    </div>
     <div class="two">
       <div><label>Estado</label>
         <select id="f-estado">
@@ -210,17 +234,17 @@
   <div id="msg-list"></div>
 </div>
 
-<!-- Editar fecha/hora de una cita (requiere backend v3) -->
-<div class="scrim" id="scrimEd" onclick="closeEd()"></div>
-<div class="sheet" id="sheetEd">
+<!-- Cita guardada → mandar confirmación al WhatsApp del cliente -->
+<div class="scrim" id="scrimOk" onclick="closeOk()"></div>
+<div class="sheet" id="sheetOk">
   <div class="grab"></div>
-  <h3>✏️ Editar fecha y hora</h3>
-  <p class="sub" id="ed-sub"></p>
-  <div class="two">
-    <div><label>Nueva fecha</label><input type="date" id="ed-fecha"></div>
-    <div><label>Nueva hora</label><input type="time" id="ed-hora"></div>
+  <div class="okbox">
+    <div class="big">✅</div>
+    <h3 id="ok-title">Cita guardada</h3>
+    <p id="ok-sub"></p>
+    <a class="btnwa" id="ok-wa" href="#" target="_blank" rel="noopener" onclick="setTimeout(closeOk,400)">💬 Mandar confirmación por WhatsApp</a>
+    <button class="btnsec" onclick="closeOk()">Ahora no</button>
   </div>
-  <button class="save" onclick="saveEd()">Guardar cambios</button>
 </div>
 
 <!-- Config -->
@@ -240,7 +264,8 @@
   var API = localStorage.getItem('vam_api_url') || '';
   var CIT = [];            // citas del render actual (indexadas por _i)
   var BACKEND_V2 = false;  // se activa SOLO si el backend devuelve 'row' (Code.gs v2)
-  var BACKEND_V3 = false;  // se activa SOLO si doGet devuelve v>=3 (Code.gs v3: sabe 'editar')
+  var BACKEND_V3 = false;  // doGet v>=3 (sabe 'editar' fecha/hora)
+  var BACKEND_V4 = false;  // doGet v>=4: edita TODO y regresa color
   function sig(c){return [c.fecha,c.hora,c.telefono,c.vehiculo,c.servicio].join('|');}
   function getHidden(){try{return JSON.parse(localStorage.getItem('vam_hidden')||'[]')}catch(e){return[]}}
   function addHidden(s){var h=getHidden();if(h.indexOf(s)<0)h.push(s);localStorage.setItem('vam_hidden',JSON.stringify(h));}
@@ -259,25 +284,75 @@
   $('f-precio').addEventListener('input',recalc);
   $('f-anticipo').addEventListener('input',recalc);
 
+  var EDIT_I=null;   // índice de la cita que se está editando (null = cita nueva)
+  function todayISO(){var d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());}
   function openForm(){
     if(!API){openCfg();toast('Primero configura la URL del Apps Script');return;}
-    $('f-fecha').value = new Date().toISOString().slice(0,10);
+    EDIT_I=null; $('form').reset(); $('f-saldo').value='';
+    $('form-title').textContent='Nueva Cita'; $('saveBtn').textContent='Guardar cita'; $('form-warn').innerHTML='';
+    $('f-fecha').value = todayISO();
     onServ();
     $('scrim').classList.add('on');$('sheet').classList.add('on');
   }
   function closeForm(){$('scrim').classList.remove('on');$('sheet').classList.remove('on')}
-  // Muestra el campo libre en "Otro" y el selector de años cuando hay cerámico
-  function onServ(){
-    var v=$('f-servicio').value;
-    $('f-servicio-otro').style.display = (v==='Otro')?'block':'none';
-    $('f-ceramico-anios').style.display = (v.toLowerCase().indexOf('cerámico')>=0)?'block':'none';
+  function setSelect(id,v){var el=$(id);v=(v==null?'':String(v));
+    if(v && ![].some.call(el.options,function(o){return o.value===v||o.text===v;})){var o=document.createElement('option');o.text=v;el.add(o);}
+    el.value=v||el.options[0].value;}
+  // ✏️ Editar: abre el MISMO formulario con todos los datos de la cita
+  function editar(i){
+    var c=CIT[i]; if(!c)return;
+    EDIT_I=i; $('form').reset();
+    $('form-title').textContent='✏️ Editar cita'; $('saveBtn').textContent='Guardar cambios';
+    $('form-warn').innerHTML = BACKEND_V4 ? '' :
+      '<div class="warn">⚠️ Para guardar cambios falta actualizar el Apps Script (una sola vez, ~3 min). Puedes revisar los datos, pero no se guardarán hasta entonces.</div>';
+    $('f-fecha').value=dmyToISO(c.fecha); $('f-hora').value=ampmTo24(c.hora);
+    $('f-nombre').value=c.nombre||''; $('f-telefono').value=c.telefono||'';
+    $('f-vehiculo').value=c.vehiculo||''; $('f-color').value=c.color||'';
+    setServicio(c.servicio);
+    setSelect('f-estado',c.estado||'Pendiente'); setSelect('f-duracion',c.duracion||'2');
+    $('f-precio').value=(c.precio===''||c.precio==null)?'':num(c.precio);
+    $('f-anticipo').value=(c.anticipo===''||c.anticipo==null)?'':num(c.anticipo);
+    recalc(); $('f-notas').value=c.notas||'';
+    $('scrim').classList.add('on');$('sheet').classList.add('on');
   }
-  // Devuelve el servicio elegido (texto libre si "Otro"; con años si es cerámico)
+  // Panel "cita guardada": botón que abre WhatsApp del cliente con la confirmación completa
+  function showOk(cita,titulo){
+    $('ok-title').textContent=titulo;
+    var quien=cita.nombre||cita.telefono||'';
+    if(cita.telefono){
+      $('ok-sub').textContent='Mándale a '+quien+' la confirmación con fecha, hora, vehículo, servicios y costos.';
+      $('ok-wa').href=tplCompleta(cita); $('ok-wa').style.display='';
+    }else{
+      $('ok-sub').textContent='Esta cita no tiene teléfono: agrégalo con ✏️ Editar para poder mandar la confirmación.';
+      $('ok-wa').style.display='none';
+    }
+    $('scrimOk').classList.add('on');$('sheetOk').classList.add('on');
+  }
+  function closeOk(){$('scrimOk').classList.remove('on');$('sheetOk').classList.remove('on')}
+  // Servicios combinables: Interior + Pulido + Cerámico + Otro  →  "Mini Interior Detail + Pulido a 1 paso + Encerado + Cerámico (3 años)"
   function servicioVal(){
-    var v=$('f-servicio').value;
-    if(v==='Otro'){var o=$('f-servicio-otro').value.trim();return o||'Otro';}
-    if(v.toLowerCase().indexOf('cerámico')>=0){return v+' ('+$('f-ceramico-anios').value+' años)';}
-    return v;
+    var parts=[], i=$('f-int').value, p=$('f-pul').value, c=$('f-cer').value, o=$('f-servicio-otro').value.trim();
+    if(i)parts.push(i); if(p)parts.push(p); if(c)parts.push('Cerámico ('+c+(c==='1'?' año)':' años)')); if(o)parts.push(o);
+    return parts.join(' + ');
+  }
+  function onServ(){
+    var v=servicioVal(), el=$('f-svc-prev');
+    el.textContent = v ? '🛠️ '+v : 'Elige al menos un servicio';
+    el.className = 'svcprev'+(v?'':' none');
+  }
+  // Lee un servicio guardado y lo reparte en los selectores (lo que no se reconoce va a "Otro")
+  function setServicio(s){
+    s=String(s||''); var rest=s;
+    function pick(sel,opts){ $(sel).value=''; for(var k=0;k<opts.length;k++){ var ix=rest.toLowerCase().indexOf(opts[k].toLowerCase());
+      if(ix>=0){ $(sel).value=opts[k]; rest=rest.slice(0,ix)+rest.slice(ix+opts[k].length); return; } } }
+    pick('f-int',['Premium Interior Detailing','Mini Interior Detail']);
+    pick('f-pul',['Pulido 2 pasos (corrección de pintura)','Pulido a 1 paso + Encerado','Pulido 3 en 1']);
+    $('f-cer').value='';
+    var m=rest.match(/cer[aá]mico\s*(?:de\s*)?\(?\s*(\d)\s*a[ñn]os?\)?/i);
+    if(m && ['1','2','3','5'].indexOf(m[1])>=0){ $('f-cer').value=m[1]; rest=rest.replace(m[0],''); }
+    rest=rest.replace(/^[\s+]+|[\s+]+$/g,'').replace(/\s*\+\s*\+\s*/g,' + ');
+    $('f-servicio-otro').value=rest;
+    onServ();
   }
   function openCfg(){$('cfg-url').value=API;$('scrimCfg').classList.add('on');$('sheetCfg').classList.add('on')}
   function closeCfg(){$('scrimCfg').classList.remove('on');$('sheetCfg').classList.remove('on')}
@@ -334,12 +409,16 @@
     return wa(c,m);
   }
   // 5. Confirmación completa de la cita (con datos)
+  function nombre1(c){return String(c.nombre||'').trim().split(/\s+/)[0]||'';}
+  function vehTxt(c){return [c.vehiculo,c.color].map(function(x){return String(x||'').trim();}).filter(Boolean).join(' · ');}
   function tplCompleta(c){
-    var m='Hola, ¿qué tal? 👋\n\n';
+    var n=nombre1(c);
+    var m='Hola'+(n?' '+n:'')+', ¿qué tal? 👋\n\n';
     m+='Te comparto los datos de tu cita para confirmar que toda la información sea correcta.\n\n';
+    if(c.nombre) m+='👤 A nombre de: '+c.nombre+'\n';
     m+='📅 Fecha: '+(c.fecha||'')+'\n';
     m+='🕒 Hora de recepción: '+(c.hora||'')+'\n';
-    m+='🚗 Vehículo: '+(c.vehiculo||'')+'\n';
+    m+='🚗 Vehículo: '+vehTxt(c)+'\n';
     m+='🛠️ Servicios: '+(c.servicio||'')+'\n';
     var costo=money(c.precio), ant=money(c.anticipo), saldo=money(c.saldo);
     if(costo!=null) m+='💰 Costo total: $'+costo+'\n';
@@ -361,33 +440,37 @@
     return wa(c,m);
   }
 
-  /* ===== Guardar cita nueva ===== */
+  /* ===== Guardar cita (nueva o edición) ===== */
   function submitForm(ev){
     ev.preventDefault();
+    var serv=servicioVal();
+    if(!serv){toast('Elige al menos un servicio');return false;}
+    var editando = EDIT_I!=null;
+    var orig = editando ? CIT[EDIT_I] : null;
+    if(editando && !(BACKEND_V4 && orig && orig.row)){toast('Falta actualizar el Apps Script para guardar cambios');return false;}
     var btn=$('saveBtn');btn.disabled=true;btn.textContent='Guardando…';
     var cita={
       fecha:toDMY($('f-fecha').value), hora:toAmPm($('f-hora').value),
       nombre:$('f-nombre').value.trim(), telefono:$('f-telefono').value.trim(),
-      vehiculo:$('f-vehiculo').value.trim(), modelo:'', color:$('f-color').value.trim(),
-      servicio:servicioVal(), estado:$('f-estado').value, duracion:$('f-duracion').value,
+      vehiculo:$('f-vehiculo').value.trim(), color:$('f-color').value.trim(),
+      servicio:serv, estado:$('f-estado').value, duracion:$('f-duracion').value,
       precio:$('f-precio').value, anticipo:$('f-anticipo').value, notas:$('f-notas').value.trim()
     };
-    fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(cita)})
+    var payload = editando ? Object.assign({action:'editar',row:orig.row},cita) : Object.assign({modelo:''},cita);
+    var label = editando ? 'Guardar cambios' : 'Guardar cita';
+    fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
       .then(function(r){return r.json()})
       .then(function(res){
-        btn.disabled=false;btn.textContent='Guardar cita';
+        btn.disabled=false;btn.textContent=label;
         if(res && res.ok){
-          closeForm();$('form').reset();$('f-saldo').value='';onServ();
-          toast('Cita guardada ✓');
-          if(cita.telefono){
-            cita.saldo=res.saldo;
-            cita._bucket = bucketOf(cita.fecha);
-            window.open(tplCompleta(cita),'_blank');
-          }
+          closeForm();$('form').reset();$('f-saldo').value='';onServ();EDIT_I=null;
+          cita.saldo=res.saldo;
           load();
+          if(cita.estado==='Cancelada'){toast('Cita guardada como cancelada ✓');return;}
+          showOk(cita, editando?'Cambios guardados':'Cita guardada');
         }else{toast('Error: '+((res&&res.error)||'desconocido'))}
       })
-      .catch(function(e){btn.disabled=false;btn.textContent='Guardar cita';toast('Error de red: '+e)});
+      .catch(function(e){btn.disabled=false;btn.textContent=label;toast('Error de red: '+e)});
     return false;
   }
 
@@ -442,35 +525,12 @@
     else { addHidden(sig(c)); toast('Cita cancelada'); load(); }  // backend v1: se oculta en este dispositivo
   }
   /* ===== Editar fecha/hora (solo backend v3) ===== */
-  var ED_I=-1;
   function p2(n){return (n<10?'0':'')+n;}
   function dmyToISO(s){var m=String(s||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
     return m ? m[3]+'-'+p2(+m[2])+'-'+p2(+m[1]) : '';}
   function ampmTo24(s){var m=String(s||'').trim().toLowerCase().match(/(\d{1,2}):(\d{2})\s*(am|pm)?/);
     if(!m)return '';var h=+m[1];if(m[3]==='pm'&&h<12)h+=12;if(m[3]==='am'&&h===12)h=0;
     return p2(h)+':'+m[2];}
-  function editar(i){
-    var c=CIT[i]; if(!c||!c.row)return;
-    ED_I=i;
-    $('ed-sub').textContent=(c.vehiculo||'—')+(c.nombre?' · '+c.nombre:'')+' · ahora: '+(c.fecha||'')+(c.hora?' '+c.hora:'');
-    $('ed-fecha').value=dmyToISO(c.fecha);
-    $('ed-hora').value=ampmTo24(c.hora);
-    $('scrimEd').classList.add('on');$('sheetEd').classList.add('on');
-  }
-  function closeEd(){$('scrimEd').classList.remove('on');$('sheetEd').classList.remove('on')}
-  function saveEd(){
-    var c=CIT[ED_I]; if(!c||!c.row)return;
-    var f=$('ed-fecha').value, h=$('ed-hora').value;
-    if(!f||!h){toast('Pon fecha y hora');return;}
-    var fecha=toDMY(f), hora=toAmPm(h);
-    closeEd();
-    postAccion({action:'editar',row:c.row,fecha:fecha,hora:hora},'Cita actualizada ✓');
-    if(c.telefono){                       // avisar al cliente con los datos nuevos
-      var c2={}; for(var k in c) c2[k]=c[k];
-      c2.fecha=fecha; c2.hora=hora;
-      window.open(tplCompleta(c2),'_blank');
-    }
-  }
 
   function postAccion(payload,okMsg){
     fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
@@ -492,7 +552,8 @@
     if(!API){$('list').innerHTML='<div class="empty">Configura la URL del Apps Script con el botón ⚙️ arriba.</div>';return;}
     fetch(API).then(function(r){return r.json()}).then(function(res){
       if(!res.ok){$('list').innerHTML='<div class="empty">No se pudo leer la hoja.</div>';return;}
-      BACKEND_V3 = !!(res.v && res.v>=3);   // gate: sin v3 el botón ✏️ no existe
+      BACKEND_V3 = !!(res.v && res.v>=3);
+      BACKEND_V4 = !!(res.v && res.v>=4);   // edición completa
       render(res.citas||[]);
     }).catch(function(){$('list').innerHTML='<div class="empty">Sin conexión con el servidor.</div>'});
   }
@@ -539,16 +600,16 @@
     if(c.telefono)
       acts+='<button class="mini msg" onclick="openMsg('+c._i+')">💬 Mensajes</button>';
     acts+='<button class="mini ok" onclick="completar('+c._i+')">✓ Completada</button>';
-    if(BACKEND_V3 && c.row)
-      acts+='<button class="mini ed" onclick="editar('+c._i+')" title="Editar fecha/hora">✏️</button>';
+    acts+='<button class="mini ed" onclick="editar('+c._i+')" title="Editar cita">✏️ Editar</button>';
     acts+='<button class="mini cx" onclick="cancelar('+c._i+')" title="Cancelar">✕</button>';
     return '<div class="card '+(c._bucket==='hoy'?'is-hoy':'')+'">'+
       '<div class="date"><b>'+dd+'</b><span>'+mm+'</span>'+(c.hora?'<i>'+esc(c.hora)+'</i>':'<i class="noh">s/h</i>')+'</div>'+
       '<div class="body">'+
-        '<div class="top"><div class="veh">'+(esc(c.vehiculo)||'—')+'</div>'+
+        '<div class="top"><div class="veh">'+(esc(c.vehiculo)||'—')+(c.color?' <span class="vcol">· '+esc(c.color)+'</span>':'')+'</div>'+
           '<span class="pill '+est+'">'+est+'</span></div>'+
         '<div class="meta"><b>'+(c.hora||'sin hora')+'</b> · '+esc(c.servicio||'—')+dur+precioTxt+saldoTxt+'</div>'+
-        '<div class="meta">'+(esc(c.nombre)||esc(c.telefono)||'')+(c.notas?' · '+esc(c.notas):'')+'</div>'+
+        (c.nombre?'<div class="who">👤 '+esc(c.nombre)+'</div>':'')+
+        '<div class="meta">'+(c.telefono?'📱 '+esc(c.telefono):'')+(c.notas?(c.telefono?' · ':'')+esc(c.notas):'')+'</div>'+
         '<div class="row-actions">'+acts+'</div>'+
       '</div></div>';
   }
@@ -557,6 +618,7 @@
 </script>
 <!-- Botón flotante: volver al Centro de Control -->
 <style>.vam-home{position:fixed;left:12px;bottom:12px;z-index:99990;display:flex;align-items:center;gap:8px;background:rgba(12,12,12,.94);border:1px solid #2c2c2c;border-radius:999px;padding:5px 14px 5px 5px;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.5);backdrop-filter:blur(8px);transition:border-color .15s ease}.vam-home:hover{border-color:#e8178a}.vam-home:focus-visible{outline:2px solid #ff4fae;outline-offset:2px}.vam-home .vt{flex:none;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#e8178a,#ff4fae);color:#050505;font:900 17px/34px system-ui,sans-serif;text-align:center}.vam-home .vl{color:#f0f0f0;font:600 12.5px/1.1 system-ui,sans-serif;white-space:nowrap}@media(max-width:520px){.vam-home .vl{display:none}.vam-home{padding:5px}}@media print{.vam-home{display:none!important}}</style>
+<style>body:has(.sheet.on) .vam-home{display:none}</style>
 <a class="vam-home" href="https://mackeyze-777.github.io/" aria-label="Volver al Centro de Control"><span class="vt">V</span><span class="vl">Centro de Control</span></a>
 </body>
 </html>
